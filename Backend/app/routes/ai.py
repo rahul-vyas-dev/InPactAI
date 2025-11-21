@@ -7,6 +7,8 @@ import json
 from supabase import create_client, Client
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from app.db.db import SessionLocal
+from sqlalchemy import text
 
 # Initialize router
 router = APIRouter()
@@ -20,7 +22,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not all([SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY]):
     raise ValueError("Missing required environment variables: SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY")
 
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+# supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 def fetch_from_gemini():
     prompt = (
@@ -62,6 +64,19 @@ def trending_niches():
     """
     today = str(date.today())
     # Check if today's data exists in Supabase
+    session = SessionLocal()
+    try:
+        query = text("""
+            SELECT *
+            FROM trending_niches
+            WHERE fetched_at = :today
+        """)
+
+        result = session.execute(query, {"today": today}).mappings().all()
+        return result
+
+    finally:
+        session.close()
     result = supabase.table("trending_niches").select("*").eq("fetched_at", today).execute()
     if not result.data:
         # Fetch from Gemini and store

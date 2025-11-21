@@ -20,24 +20,33 @@ load_dotenv()
 # Async function to create database tables with exception handling
 async def create_tables():
     try:
-        async with engine.begin() as conn:
-            await conn.run_sync(models.Base.metadata.create_all)
-            await conn.run_sync(chat.Base.metadata.create_all)
-        print("✅ Tables created successfully or already exist.")
+            print('at this level')
+            with engine.connect() as conn:
+                print('at this level',conn)
+                # conn.run_sync(models.Base.metadata.create_all)
+                # conn.run_sync(chat.Base.metadata.create_all)
+                models.Base.metadata.create_all(conn)
+                chat.Base.metadata.create_all(conn)
+            print("✅ Tables created successfully or already exist.")
     except SQLAlchemyError as e:
         print(f"❌ Error creating tables: {e}")
+    except Exception as e:
+        print('error',e)
 
 
 # Lifespan context manager for startup and shutdown events
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("App is starting...")
-    await create_tables()
-    await seed_db()
-    yield
-    print("App is shutting down...")
-
-
+    try:
+        print("App is starting...")
+        await create_tables()
+        print("App is starting...")
+        await seed_db()
+        print("App is starting...")
+        yield
+        print("App is shutting down...")
+    except Exception as e:
+        print('error during the app start',e)
 # Initialize FastAPI
 app = FastAPI(lifespan=lifespan)
 

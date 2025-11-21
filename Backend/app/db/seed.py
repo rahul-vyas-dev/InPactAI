@@ -1,6 +1,8 @@
 from datetime import datetime
 from app.db.db import AsyncSessionLocal
 from app.models.models import User
+from app.db.db import SessionLocal
+from sqlalchemy import select
 
 
 async def seed_db():
@@ -26,32 +28,28 @@ async def seed_db():
             "created_at": datetime.utcnow()
         },
     ]
-
+    session = SessionLocal()
     # Insert or update the users
-    async with AsyncSessionLocal() as session:
-        for user_data in users:
-            # Check if user exists
-            existing_user = await session.execute(
-                User.__table__.select().where(User.email == user_data["email"])
-            )
-            existing_user = existing_user.scalar_one_or_none()
+   
+    try:
+        for data in users:
+            result = session.execute(
+                select(User).where(User.email == data["email"])
+            ).scalar_one_or_none()
 
-            if existing_user:
+            if result:
                 continue
-            else:
-                # Create new user
-                user = User(
-                    id=user_data["id"],
-                    username=user_data["username"],
-                    email=user_data["email"],
-                    role=user_data["role"],
-                    profile_image=user_data["profile_image"],
-                    bio=user_data["bio"],
-                    created_at=user_data["created_at"]
-                )
-                session.add(user)
-                print(f"Created user: {user_data['email']}")
 
-        # Commit the session
-        await session.commit()
-        print("✅ Users seeded successfully.")
+            user = User(**data)
+            session.add(user)
+            print(f"Created user: {data['email']}")
+
+        session.commit()
+        print("Users seeded successfully!")
+
+    except Exception as e:
+        session.rollback()
+        print("Seed error:", e)
+
+    finally:
+        session.close()
