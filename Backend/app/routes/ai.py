@@ -69,7 +69,6 @@ def trending_niches():
         query = text("""
             SELECT *
             FROM trending_niches
-            WHERE fetched_at = :today
         """)
 
         result = session.execute(query, {"today": today}).mappings().all()
