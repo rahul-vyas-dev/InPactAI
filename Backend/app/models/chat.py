@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from app.db.db import Base
 import uuid
 import enum
+from sqlalchemy.dialects.postgresql import UUID
 
 
 def generate_uuid():
@@ -20,8 +21,8 @@ class ChatList(Base):
     __tablename__ = "chat_list"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    user1_id = Column(String, ForeignKey("users.id"), nullable=False)
-    user2_id = Column(String, ForeignKey("users.id"), nullable=False)
+    user1_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    user2_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     last_message_time = Column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
@@ -36,8 +37,8 @@ class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
     id = Column(String, primary_key=True, default=generate_uuid)
-    sender_id = Column(String, ForeignKey("users.id"), nullable=False)
-    receiver_id = Column(String, ForeignKey("users.id"), nullable=False)
+    sender_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    receiver_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     message = Column(String, nullable=False)
     status = Column(
         Enum(MessageStatus), default=MessageStatus.SENT
