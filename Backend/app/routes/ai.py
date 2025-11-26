@@ -14,7 +14,7 @@ from sqlalchemy import text
 router = APIRouter()
 
 # Load environment variables for Supabase and Gemini
-SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_URL  = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
@@ -64,26 +64,6 @@ async def trending_niches():
     """
     today = str(date.today())
     # Check if today's data exists in Supabase
-    result1=supabase.table('trending_niches')
-    print('result1',result1)
-    result = supabase.table("trending_niches").select("*").execute()
-    print('this is data res',result)
-    # if not result.data:
-    #     # Fetch from Gemini and store
-    #     try:
-    #         niches = fetch_from_gemini()
-    #         for niche in niches:
-    #             supabase.table("trending_niches").insert({
-    #                 "name": niche["name"],
-    #                 "insight": niche["insight"],
-    #                 "global_activity": int(niche["global_activity"]),
-    #                 "fetched_at": today
-    #             }).execute()
-    #         result = supabase.table("trending_niches").select("*").eq("fetched_at", today).execute()
-    #     except Exception as e:
-    #         print("Gemini fetch failed:", e)
-    #         # fallback: serve most recent data
-    #         result = supabase.table("trending_niches").select("*").order("fetched_at", desc=True).limit(6).execute()
     async with AsyncSessionLocal() as session:
         query = text("SELECT * FROM trending_niches")
 
@@ -91,6 +71,22 @@ async def trending_niches():
         rows = result.mappings().all()
 
         return rows
+    if not result.data:
+        # Fetch from Gemini and store
+        try:
+            niches = fetch_from_gemini()
+            for niche in niches:
+                supabase.table("trending_niches").insert({
+                    "name": niche["name"],
+                    "insight": niche["insight"],
+                    "global_activity": int(niche["global_activity"]),
+                    "fetched_at": today
+                }).execute()
+            result = supabase.table("trending_niches").select("*").eq("fetched_at", today).execute()
+        except Exception as e:
+            print("Gemini fetch failed:", e)
+            # fallback: serve most recent data
+            result = supabase.table("trending_niches").select("*").order("fetched_at", desc=True).limit(6).execute()
     return result.data
 
 youtube_router = APIRouter(prefix="/youtube", tags=["YouTube"])
